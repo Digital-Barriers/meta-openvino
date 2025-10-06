@@ -3,12 +3,13 @@ DESCRIPTION = "The ARM Computer Vision and Machine Learning library is a set of 
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=a436777748fb1193895c051cea504ab6"
 
-SRCBRANCH = "main"
+SRCBRANCH = "refs/tags/v23.08"
 # Matches v${PV}
 SRCREV = "874e0c7b3fe93a6764ecb2d8cfad924af19a9d25"
 
+
 SRC_URI = " \
-    git://github.com/ARM-software/ComputeLibrary.git;branch=${SRCBRANCH};protocol=https \
+    git://github.com/ARM-software/ComputeLibrary.git;nobranch=1;protocol=https \
     file://arm-compute-library.pc.in \
     file://0001-SConstruct-Add-prefix-PREFIX-variables.patch \
 "
