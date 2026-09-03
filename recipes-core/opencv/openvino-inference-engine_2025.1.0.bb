@@ -11,6 +11,7 @@ SRC_URI = "git://github.com/openvinotoolkit/openvino.git;protocol=https;name=ope
            git://github.com/nlohmann/json.git;protocol=https;destsuffix=${BP}/thirdparty/json/nlohmann_json;name=json;branch=develop \
            git://github.com/opencv/ade.git;protocol=https;destsuffix=${BP}/thirdparty/ade;name=ade;nobranch=1 \
            git://github.com/protocolbuffers/protobuf.git;protocol=https;destsuffix=${BP}/thirdparty/protobuf/protobuf;name=protobuf;branch=main \
+           git://github.com/onnx/onnx.git;protocol=https;destsuffix=${BP}/thirdparty/onnx/onnx;name=onnx;nobranch=1 \
            git://github.com/gflags/gflags.git;protocol=https;destsuffix=${BP}/thirdparty/gflags/gflags;name=gflags;nobranch=1 \
            git://github.com/madler/zlib.git;protocol=https;destsuffix=${BP}/thirdparty/zlib/zlib;name=zlib;nobranch=1 \
            git://github.com/openvinotoolkit/mlas.git;protocol=https;destsuffix=${BP}/src/plugins/intel_cpu/thirdparty/mlas;name=mlas;nobranch=1 \
@@ -20,11 +21,13 @@ SRC_URI = "git://github.com/openvinotoolkit/openvino.git;protocol=https;name=ope
            file://0001-cmake-yocto-specific-tweaks-to-the-build-process.patch \
            file://0002-cmake-Fix-overloaded-virtual-error.patch \
            file://0003-protobuf-allow-target-protoc-to-be-built.patch \
+           file://0005-onnx-run-target-protoc-with-cross-emulator.patch \
            file://0004-fix-python-detection.patch \
            file://0004-Don-t-detect-arm-compute-library-version.patch \
            file://0001-intel_cpu-remove-executable-stack-flag-from-libopenv.patch \
            file://0001-build-Fix-build-issue-using-Fedora-and-gcc-15-29880.patch \
            file://0001-GPU-New-infra-for-OCL-CM-kernels-26985.patch \
+           file://0006-gpu-disable-bfyx-os-iyx-osv32-kernel.patch \
            "
 
 SRCREV_openvino = "6fec06580ab8f60d1518420d17a02e8057a74349"
@@ -34,13 +37,14 @@ SRCREV_xbyak = "2ce465bbca46e92dde9c44bbe7940fd7f70e3b97"
 SRCREV_json = "9cca280a4d0ccf0c08f47a99aa71d1b0e52f8d03"
 SRCREV_ade = "0e8a2ccdd34f29dba55894f5f3c5179809888b9e"
 SRCREV_protobuf = "f0dc78d7e6e331b8c6bb2d5283e06aa26883ca7c"
+SRCREV_onnx = "b8baa8446686496da4cc8fda09f2b6fe65c2a02c"
 SRCREV_gflags = "e171aa2d15ed9eb17054558e0b3a6a413bb01067"
 SRCREV_zlib = "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf"
 SRCREV_mlas = "d1bc25ec4660cddd87804fcf03b2411b5dfb2e94"
 SRCREV_node-api-headers = "186e04b5e40e54d7fd1655bc67081cc483f12488"
 SRCREV_node-addon-api = "d1ba547e91b192152bfc314ab85436de1538b4ec"
 SRCREV_telemetry = "8abddc3dbc8beb04a39b5ea40cbba5020317102f"
-SRCREV_FORMAT = "openvino_mkl_onednn_xbyak_json_ade_protobuf_gflags_zlib_node-api-headers_node-addon-api_mlas_telemetry"
+SRCREV_FORMAT = "openvino_mkl_onednn_xbyak_json_ade_protobuf_onnx_gflags_zlib_node-api-headers_node-addon-api_mlas_telemetry"
 
 LICENSE = "Apache-2.0 & MIT & BSD-3-Clause & Zlib"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=86d3f3a95c324c9479bd8986968f4327 \
@@ -72,7 +76,7 @@ EXTRA_OECMAKE += " \
                   -DENABLE_DATA=FALSE \
                   -DENABLE_SYSTEM_PUGIXML=TRUE \
                   -DENABLE_JS=OFF \
-                  -DENABLE_OV_ONNX_FRONTEND=FALSE \
+                  -DENABLE_OV_ONNX_FRONTEND=TRUE \
                   -DUSE_BUILD_TYPE_SUBFOLDER=OFF \
                   -DENABLE_FUZZING=OFF \
                   -DENABLE_TBBBIND_2_5=OFF \

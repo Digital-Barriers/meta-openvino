@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: OpenVINO Yocto Maintainers <noreply@openembedded.org>
+Date: Tue, 1 Sep 2026 13:00:00 +1000
+Subject: [PATCH] onnx: run target protoc through cross emulator
+
+The bundled protobuf compiler is built for the target. Prefix ONNX protobuf
+generation commands with Yocto's qemu wrapper when cross-compiling.
+
+Upstream-Status: Inappropriate [Yocto cross-build configuration]
+---
+ thirdparty/onnx/onnx/CMakeLists.txt | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/thirdparty/onnx/onnx/CMakeLists.txt b/thirdparty/onnx/onnx/CMakeLists.txt
+--- a/thirdparty/onnx/onnx/CMakeLists.txt
++++ b/thirdparty/onnx/onnx/CMakeLists.txt
+@@ -136,6 +136,10 @@ if((ONNX_USE_LITE_PROTO AND TARGET protobuf::libprotobuf-lite) OR ((NOT ONNX_USE
+   else()
+     set(ONNX_PROTOC_EXECUTABLE $<TARGET_FILE:protobuf::protoc>)
+   endif()
++  if(CMAKE_CROSSCOMPILING AND CMAKE_CROSSCOMPILING_EMULATOR)
++    set(ONNX_PROTOC_EXECUTABLE
++        ${CMAKE_CROSSCOMPILING_EMULATOR} ${ONNX_PROTOC_EXECUTABLE})
++  endif()
+ else()
+   # Customized version of find Protobuf. We need to avoid situations mentioned
+   # in https://github.com/caffe2/caffe2/blob/b7d983f255ef5496474f1ea188edb5e0ac4
+-- 
+2.51.0

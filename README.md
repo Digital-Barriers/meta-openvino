@@ -43,7 +43,9 @@ The layer currently provides:
 | `open-model-zoo` | 2025.1.0 | Open Model Zoo tools and model metadata |
 | `arm-compute-library` | 24.11 | Arm Compute Library support for applicable targets |
 
-The default OpenVINO `PACKAGECONFIG` builds samples. Available options include:
+The recipe builds the ONNX frontend required by Papillon 8 and its ONNX face
+models. The default OpenVINO `PACKAGECONFIG` builds samples. Available options
+include:
 
 | Option | Purpose |
 | --- | --- |
@@ -169,6 +171,10 @@ Compared with the upstream Walnascar recipe, this branch:
 - uses `${BP}`-relative destinations for OpenVINO's nested source repositories;
 - carries the GCC 15 build compatibility patch set;
 - sets a compatible minimum CMake policy version;
+- enables and packages the ONNX frontend with cross-emulated protobuf
+  generation;
+- carries Intel Iris Xe FP16 kernel compatibility fixes for the Wrynose Intel
+  graphics compiler stack;
 - disables the JavaScript bindings for this embedded build; and
 - removes an obsolete GoogleTest patch that is not applicable to this source layout.
 

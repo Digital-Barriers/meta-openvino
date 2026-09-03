@@ -1,0 +1,83 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Papillon Edge <papillon-edge@local>
+Date: Wed, 2 Sep 2026 14:00:00 +1000
+Subject: [PATCH] GPU: avoid unresolved FP16 subgroup broadcasts
+
+The FP16 implementation calls sub_group_broadcast directly.  With the
+Wrynose Intel GPU compiler stack this is lowered to
+__spirv_GroupBroadcast(int, half, int), but the matching BiF symbol is not
+provided.  Model compilation consequently fails on Iris Xe before
+inference starts.
+
+Do not register this optional optimized implementation.  Kernel selector
+can use the existing osv16 implementation, which performs its subgroup
+exchange through the portable shuffle wrapper, or another compatible
+convolution implementation.
+
+The direct 10x12x16 implementation has the same direct FP16 broadcast.
+Keep that kernel enabled, but route its exchange through OpenVINO's
+portable subgroup shuffle wrapper, which bit-casts half values on the
+affected OpenCL path.
+
+Also handle a one-element right output tile as scalar half.  OpenCL has
+no half1 vector type, so concatenating the type name for a remainder of
+one produces invalid kernel source.
+
+Upstream-Status: Inappropriate [Wrynose GPU compiler compatibility]
+---
+ .../cl_kernels/convolution_gpu_bfyx_direct_10_12_16.cl         | 9 +++++++--
+ .../kernels/convolution/convolution_kernel_selector.cpp        | 3 ++-
+ 2 files changed, 9 insertions(+), 3 deletions(-)
+
+diff --git a/src/plugins/intel_gpu/src/kernel_selector/cl_kernels/convolution_gpu_bfyx_direct_10_12_16.cl b/src/plugins/intel_gpu/src/kernel_selector/cl_kernels/convolution_gpu_bfyx_direct_10_12_16.cl
+index 06562b8..19fe1bc 100644
+--- a/src/plugins/intel_gpu/src/kernel_selector/cl_kernels/convolution_gpu_bfyx_direct_10_12_16.cl
++++ b/src/plugins/intel_gpu/src/kernel_selector/cl_kernels/convolution_gpu_bfyx_direct_10_12_16.cl
+@@ -3,6 +3,7 @@
+ //
+ 
+ #include "include/batch_headers/fetch_data.cl"
++#include "include/batch_headers/sub_group_shuffle.cl"
+ 
+ //////////////////////////////////////////////////////////////////////////////
+ // Direct Convolution
+@@ -109,8 +110,8 @@ KERNEL(convolution_f16_10x12x16)(
+         }
+ 
+ #define BLOCK_A(n) ( (n < 60) \
+-    ? sub_group_broadcast( blockA0[(n)%4], (n)/4 ) \
+-    : sub_group_broadcast( blockA1[(n-60)%4], (n-60)/4 ) )
++    ? _sub_group_shuffle( blockA0[(n)%4], (n)/4 ) \
++    : _sub_group_shuffle( blockA1[(n-60)%4], (n-60)/4 ) )
+ 
+         // Perform MADs
+         // Loop through all patches in tile (patch_x/y)
+@@ -186,7 +187,11 @@ KERNEL(convolution_f16_10x12x16)(
+         }
+         else
+         {
++#if RIGHT_PARTIAL_TILE_K == 1
++            typedef half half_t;
++#else
+             typedef CAT( half, RIGHT_PARTIAL_TILE_K ) half_t;
++#endif
+             for( unsigned y = 0; y < TILE_M; y++ )
+             {
+                 if ( global_y * TILE_M + y < OUTPUT_SIZE_Y )
+
+diff --git a/src/plugins/intel_gpu/src/kernel_selector/kernels/convolution/convolution_kernel_selector.cpp b/src/plugins/intel_gpu/src/kernel_selector/kernels/convolution/convolution_kernel_selector.cpp
+index 5fbcb62..92f4a61 100644
+--- a/src/plugins/intel_gpu/src/kernel_selector/kernels/convolution/convolution_kernel_selector.cpp
++++ b/src/plugins/intel_gpu/src/kernel_selector/kernels/convolution/convolution_kernel_selector.cpp
+@@ -79,7 +79,8 @@ convolution_kernel_selector::convolution_kernel_selector() {
+     Attach<ConvolutionKernel_bfyx_GEMMLike>();
+     Attach<ConvolutionKernel_bfyx_Direct_10_10_12>();
+     Attach<ConvolutionKernel_bfyx_os_iyx_osv16>();
+-    Attach<ConvolutionKernel_bfyx_os_iyx_osv32>();
++    // Disabled: Wrynose IGC cannot resolve the FP16 SPIR-V GroupBroadcast
++    // emitted by this kernel. The osv16 implementation remains available.
+     Attach<ConvolutionKernel_bfyx_iyxo>();
+     Attach<ConvolutionKernel_bfyx_1x1>();
+     Attach<ConvolutionKernel_bfyx_1x1_gemm_buf>();
+-- 
+2.50.1
