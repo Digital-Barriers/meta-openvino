@@ -1,0 +1,29 @@
+From: Papillon Edge <papillon-edge@local>
+Subject: [PATCH] GPU: avoid tiled GEMM with unresolved subgroup broadcasts
+
+ANPR cct_xs_v2_global selects gemm_tiled_opt on Iris Xe. Wrynose's
+Intel compiler stack fails to link __spirv_GroupBroadcast(int, half, int).
+Broadcasting the FP16 bits through uint also fails, this time with the
+unresolved __spirv_GroupBroadcast(int, int, int). Changing the operand
+type is therefore insufficient.
+
+Do not register the optional tiled GEMM implementation. GemmKernelRef
+supports FP16, FP32, batching, transpose and dynamic shapes without
+subgroup broadcasts and remains available on the GPU. Keep the int8
+MMAD implementations registered. This trades tiled GEMM performance for
+compatibility, following the convolution selector workaround in 0006.
+
+Upstream-Status: Inappropriate [Wrynose GPU compiler compatibility]
+---
+--- a/src/plugins/intel_gpu/src/kernel_selector/kernels/gemm/gemm_kernel_selector.cpp
++++ b/src/plugins/intel_gpu/src/kernel_selector/kernels/gemm/gemm_kernel_selector.cpp
+@@ -11,7 +11,8 @@
+ namespace kernel_selector {
+ gemm_kernel_selector::gemm_kernel_selector() {
+     Attach<GemmKernelRef>();
+-    Attach<GemmKernelTiledOpt>();
++    // Wrynose IGC cannot resolve SPIR-V GroupBroadcast for half or int.
++    // Keep GEMM on the GPU through GemmKernelRef, without subgroup broadcasts.
+     Attach<GemmKernelMMADint8>();
+     Attach<GemmKernelMMADslmInt8>();
+ }

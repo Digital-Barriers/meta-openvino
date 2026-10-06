@@ -28,6 +28,7 @@ SRC_URI = "git://github.com/openvinotoolkit/openvino.git;protocol=https;name=ope
            file://0001-build-Fix-build-issue-using-Fedora-and-gcc-15-29880.patch \
            file://0001-GPU-New-infra-for-OCL-CM-kernels-26985.patch \
            file://0006-gpu-disable-bfyx-os-iyx-osv32-kernel.patch \
+           file://0007-gpu-disable-tiled-gemm-kernel.patch \
            "
 
 SRCREV_openvino = "6fec06580ab8f60d1518420d17a02e8057a74349"
